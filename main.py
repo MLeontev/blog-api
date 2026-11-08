@@ -1,6 +1,8 @@
-def main():
-    print("Hello from library-api!")
+from fastapi import FastAPI
+
+app = FastAPI(title="Library API")
 
 
-if __name__ == "__main__":
-    main()
+@app.get("/")
+async def root():
+    return {"message": "Hello from library-api!"}
