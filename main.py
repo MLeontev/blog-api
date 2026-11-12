@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 
-app = FastAPI(title="Library API")
+app = FastAPI(title="Blog API")
 
 
 @app.get("/")
 async def root():
-    return {"message": "Hello from library-api!"}
+    return {"message": "Hello from blog-api!"}
