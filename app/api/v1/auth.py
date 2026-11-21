@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, status
 from fastapi.params import Depends
 
-from app.api.dependencies import get_db, get_user_service
+from app.api.dependencies import get_user_service
 from app.schemas.user import UserCreate, UserRead
 from app.services.auth import AuthService, LoginAlreadyTakenError
 
