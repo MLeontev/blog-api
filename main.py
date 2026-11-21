@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.v1.auth import router as auth_router
 from app.api.v1.categories import router as categories_router
 from app.seed import seed_categories
 
@@ -15,3 +16,4 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Blog API", lifespan=lifespan)
 app.include_router(categories_router, prefix="/api/v1")
+app.include_router(auth_router, prefix="/api/v1")
