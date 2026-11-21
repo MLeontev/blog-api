@@ -27,7 +27,7 @@
 
     ```bash
     uv sync --locked
-    uv run fastapi dev main.py
+    uv run --env-file .env fastapi dev main.py
     ```
 
 Документация API доступна в [Swagger UI](http://127.0.0.1:8000/docs)
