@@ -1,10 +1,19 @@
+from datetime import UTC, datetime
+from secrets import token_urlsafe
+
 from fastapi.concurrency import run_in_threadpool
 from pwdlib import PasswordHash
 
-from app.core.tokens import create_access_token, get_user_id_from_token
+from app.core.tokens import (
+    REFRESH_TOKEN_TTL,
+    create_access_token,
+    get_user_id_from_token,
+    hash_refresh_token,
+)
 from app.models import User
+from app.repositories.refresh_token import RefreshTokenRepository
 from app.repositories.user import UserRepository
-from app.schemas.user import LoginRequest, UserCreate
+from app.schemas.user import LoginRequest, TokenPair, UserCreate
 
 password_hasher = PasswordHash.recommended()
 
@@ -18,15 +27,20 @@ class InvalidCredentialsError(Exception):
 
 
 class AuthService:
-    def __init__(self, repository: UserRepository):
-        self.repository = repository
+    def __init__(
+        self,
+        user_repository: UserRepository,
+        refresh_token_repository: RefreshTokenRepository,
+    ):
+        self.user_repository = user_repository
+        self.refresh_token_repository = refresh_token_repository
 
     async def register(self, data: UserCreate) -> User:
         password_hash = await run_in_threadpool(
             password_hasher.hash, data.password.get_secret_value()
         )
 
-        user = await self.repository.create(
+        user = await self.user_repository.create(
             login=data.login,
             first_name=data.first_name,
             last_name=data.last_name,
@@ -38,8 +52,8 @@ class AuthService:
 
         return user
 
-    async def login(self, data: LoginRequest) -> str:
-        user = await self.repository.get_by_login(data.login)
+    async def login(self, data: LoginRequest) -> TokenPair:
+        user = await self.user_repository.get_by_login(data.login)
         if user is None:
             raise InvalidCredentialsError()
 
@@ -51,10 +65,21 @@ class AuthService:
         if not password_valid:
             raise InvalidCredentialsError()
 
-        return create_access_token(user.id)
+        access_token = create_access_token(user.id)
+        refresh_token = token_urlsafe(32)
+
+        await self.refresh_token_repository.create(
+            user_id=user.id,
+            token_hash=hash_refresh_token(refresh_token),
+            expires_at=datetime.now(UTC) + REFRESH_TOKEN_TTL,
+        )
+
+        return TokenPair(
+            access_token=access_token, refresh_token=refresh_token
+        )
 
     async def get_user_by_token(self, token: str) -> User | None:
         user_id = get_user_id_from_token(token)
         if user_id is None:
             return None
-        return await self.repository.get_by_id(user_id)
+        return await self.user_repository.get_by_id(user_id)

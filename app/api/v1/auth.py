@@ -4,7 +4,12 @@ from fastapi import APIRouter, HTTPException, status
 from fastapi.params import Depends
 
 from app.api.dependencies import get_user_service
-from app.schemas.user import AccessToken, LoginRequest, UserCreate, UserRead
+from app.schemas.user import (
+    LoginRequest,
+    TokenPair,
+    UserCreate,
+    UserRead,
+)
 from app.services.auth import (
     AuthService,
     InvalidCredentialsError,
@@ -34,13 +39,11 @@ async def register(
 async def login(
     data: LoginRequest,
     service: Annotated[AuthService, Depends(get_user_service)],
-) -> AccessToken:
+) -> TokenPair:
     try:
-        token = await service.login(data)
+        return await service.login(data)
     except InvalidCredentialsError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Неверный логин или пароль",
         )
-
-    return AccessToken(access_token=token)

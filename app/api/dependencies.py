@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import session_factory
 from app.models import User
 from app.repositories.category import CategoryRepository
+from app.repositories.refresh_token import RefreshTokenRepository
 from app.repositories.user import UserRepository
 from app.services.auth import AuthService
 from app.services.category import CategoryService
@@ -30,8 +31,9 @@ def get_category_service(
 def get_user_service(
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> AuthService:
-    repository = UserRepository(session)
-    return AuthService(repository)
+    user_repository = UserRepository(session)
+    refresh_token_repository = RefreshTokenRepository(session)
+    return AuthService(user_repository, refresh_token_repository)
 
 
 async def get_current_user(

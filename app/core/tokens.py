@@ -1,5 +1,6 @@
 import os
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 
 import jwt
 
@@ -8,6 +9,11 @@ JWT_ALGORITHM = "HS256"
 JWT_ISSUER = "blog-api"
 JWT_AUDIENCE = "blog-api"
 ACCESS_TOKEN_TTL = timedelta(minutes=15)
+REFRESH_TOKEN_TTL = timedelta(days=15)
+
+
+def hash_refresh_token(token: str) -> str:
+    return sha256(token.encode()).hexdigest()
 
 
 def create_access_token(user_id: int) -> str:
