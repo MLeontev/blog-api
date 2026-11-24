@@ -1,3 +1,4 @@
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,3 +30,11 @@ class UserRepository:
             await self.session.commit()
 
         return user
+
+    async def get_by_login(self, login: str) -> User | None:
+        return await self.session.scalar(
+            select(User).where(User.login == login)
+        )
+
+    async def get_by_id(self, user_id: int) -> User | None:
+        return await self.session.get(User, user_id)

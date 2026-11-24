@@ -17,3 +17,15 @@ class UserRead(BaseModel):
     login: str
     first_name: str
     last_name: str
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    login: str = Field(min_length=1, max_length=50)
+    password: SecretStr = Field(min_length=1, max_length=64)
+
+
+class AccessToken(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
