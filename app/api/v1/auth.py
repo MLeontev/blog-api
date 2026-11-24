@@ -6,6 +6,7 @@ from fastapi.params import Depends
 from app.api.dependencies import get_user_service
 from app.schemas.user import (
     LoginRequest,
+    RefreshRequest,
     TokenPair,
     UserCreate,
     UserRead,
@@ -13,6 +14,7 @@ from app.schemas.user import (
 from app.services.auth import (
     AuthService,
     InvalidCredentialsError,
+    InvalidRefreshTokenError,
     LoginAlreadyTakenError,
 )
 
@@ -46,4 +48,18 @@ async def login(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Неверный логин или пароль",
+        )
+
+
+@router.post("/refresh")
+async def refresh(
+    data: RefreshRequest,
+    service: Annotated[AuthService, Depends(get_user_service)],
+) -> TokenPair:
+    try:
+        return await service.refresh(data.refresh_token)
+    except InvalidRefreshTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Недействительный refresh-токен",
         )

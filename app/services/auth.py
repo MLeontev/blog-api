@@ -26,6 +26,10 @@ class InvalidCredentialsError(Exception):
     pass
 
 
+class InvalidRefreshTokenError(Exception):
+    pass
+
+
 class AuthService:
     def __init__(
         self,
@@ -76,6 +80,22 @@ class AuthService:
 
         return TokenPair(
             access_token=access_token, refresh_token=refresh_token
+        )
+
+    async def refresh(self, token: str) -> TokenPair:
+        new_refresh_token = token_urlsafe(32)
+
+        user_id = await self.refresh_token_repository.refresh(
+            old_token_hash=hash_refresh_token(token),
+            new_token_hash=hash_refresh_token(new_refresh_token),
+            new_expires_at=datetime.now(UTC) + REFRESH_TOKEN_TTL,
+        )
+        if user_id is None:
+            raise InvalidRefreshTokenError()
+
+        return TokenPair(
+            access_token=create_access_token(user_id),
+            refresh_token=new_refresh_token,
         )
 
     async def get_user_by_token(self, token: str) -> User | None:
