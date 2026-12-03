@@ -34,3 +34,8 @@ class TokenPair(BaseModel):
 
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=1, max_length=43)
+
+
+class ChangePasswordRequest(BaseModel):
+    old_password: SecretStr = Field(min_length=1, max_length=64)
+    new_password: SecretStr = Field(min_length=8, max_length=64)

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import delete, func
+from sqlalchemy import func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import RefreshToken
@@ -29,25 +29,17 @@ class RefreshTokenRepository:
         new_expires_at: datetime,
     ) -> int | None:
         statement = (
-            delete(RefreshToken)
+            update(RefreshToken)
             .where(
                 RefreshToken.token_hash == old_token_hash,
                 RefreshToken.expires_at > func.now(),
+            )
+            .values(
+                token_hash=new_token_hash,
+                expires_at=new_expires_at,
             )
             .returning(RefreshToken.user_id)
         )
 
         async with self.session.begin():
-            user_id = await self.session.scalar(statement)
-            if user_id is None:
-                return None
-
-            self.session.add(
-                RefreshToken(
-                    user_id=user_id,
-                    token_hash=new_token_hash,
-                    expires_at=new_expires_at,
-                )
-            )
-
-        return user_id
+            return await self.session.scalar(statement)

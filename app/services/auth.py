@@ -13,7 +13,12 @@ from app.core.tokens import (
 from app.models import User
 from app.repositories.refresh_token import RefreshTokenRepository
 from app.repositories.user import UserRepository
-from app.schemas.user import LoginRequest, TokenPair, UserCreate
+from app.schemas.user import (
+    ChangePasswordRequest,
+    LoginRequest,
+    TokenPair,
+    UserCreate,
+)
 
 password_hasher = PasswordHash.recommended()
 
@@ -27,6 +32,10 @@ class InvalidCredentialsError(Exception):
 
 
 class InvalidRefreshTokenError(Exception):
+    pass
+
+
+class InvalidOldPasswordError(Exception):
     pass
 
 
@@ -57,7 +66,7 @@ class AuthService:
         return user
 
     async def login(self, data: LoginRequest) -> TokenPair:
-        user = await self.user_repository.get_by_login(data.login)
+        user = await self.user_repository.get_by_login_for_update(data.login)
         if user is None:
             raise InvalidCredentialsError()
 
@@ -103,3 +112,27 @@ class AuthService:
         if user_id is None:
             return None
         return await self.user_repository.get_by_id(user_id)
+
+    async def change_password(
+        self, user: User, data: ChangePasswordRequest
+    ) -> None:
+        old_password_hash = user.password_hash
+        password_valid = await run_in_threadpool(
+            password_hasher.verify,
+            data.old_password.get_secret_value(),
+            old_password_hash,
+        )
+        if not password_valid:
+            raise InvalidOldPasswordError()
+
+        new_password_hash = await run_in_threadpool(
+            password_hasher.hash, data.new_password.get_secret_value()
+        )
+
+        changed = await self.user_repository.change_password_and_revoke_tokens(
+            user_id=user.id,
+            old_password_hash=old_password_hash,
+            new_password_hash=new_password_hash,
+        )
+        if not changed:
+            raise InvalidOldPasswordError()
