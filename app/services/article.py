@@ -1,0 +1,32 @@
+from app.models import Article
+from app.repositories.article import ArticleRepository
+from app.repositories.category import CategoryRepository
+from app.schemas.article import ArticleCreate
+
+
+class CategoryNotFoundError(Exception):
+    pass
+
+
+class ArticleService:
+    def __init__(
+        self,
+        article_repository: ArticleRepository,
+        category_repository: CategoryRepository,
+    ) -> None:
+        self.article_repository = article_repository
+        self.category_repository = category_repository
+
+    async def create_draft(
+        self, data: ArticleCreate, author_id: int
+    ) -> Article:
+        category = await self.category_repository.get_by_id(data.category_id)
+        if category is None:
+            raise CategoryNotFoundError()
+
+        return await self.article_repository.create_draft(
+            title=data.title,
+            content=data.content,
+            category_id=data.category_id,
+            author_id=author_id,
+        )
