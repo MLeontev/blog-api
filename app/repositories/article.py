@@ -1,3 +1,6 @@
+from datetime import UTC, datetime
+
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Article, ArticleStatus
@@ -23,6 +26,25 @@ class ArticleRepository:
         )
 
         self.session.add(article)
-        self.session.commit()
+        await self.session.commit()
 
+        return article
+
+    async def publish(self, article_id: int, author_id: int) -> Article | None:
+        statement = (
+            select(Article)
+            .where(Article.id == article_id, Article.author_id == author_id)
+            .with_for_update()
+        )
+        article: Article | None = await self.session.scalar(statement)
+        if article is None:
+            return None
+
+        if article.status == ArticleStatus.PUBLISHED:
+            return article
+
+        article.status = ArticleStatus.PUBLISHED
+        article.published_at = datetime.now(UTC)
+
+        await self.session.commit()
         return article

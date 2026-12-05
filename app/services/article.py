@@ -8,6 +8,10 @@ class CategoryNotFoundError(Exception):
     pass
 
 
+class ArticleNotFoundError(Exception):
+    pass
+
+
 class ArticleService:
     def __init__(
         self,
@@ -30,3 +34,10 @@ class ArticleService:
             category_id=data.category_id,
             author_id=author_id,
         )
+
+    async def publish(self, article_id: int, author_id: int) -> Article:
+        article = await self.article_repository.publish(article_id, author_id)
+        if article is None:
+            raise ArticleNotFoundError()
+
+        return article
