@@ -60,3 +60,15 @@ class ArticleService:
         return await self.article_repository.get_mine(
             author_id, article_status, category_id, limit, offset
         )
+
+    async def get_by_id(
+        self, article_id: int, viewer_id: int | None
+    ) -> Article:
+        article = await self.article_repository.get_by_id(
+            article_id, viewer_id
+        )
+
+        if article is None:
+            raise ArticleNotFoundError()
+
+        return article

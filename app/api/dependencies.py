@@ -16,6 +16,7 @@ from app.services.auth import AuthService
 from app.services.category import CategoryService
 
 bearer_scheme = HTTPBearer()
+optional_bearer_scheme = HTTPBearer(auto_error=False)
 
 
 async def get_db() -> AsyncIterator[AsyncSession]:
@@ -60,3 +61,15 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return user
+
+
+async def get_optional_current_user(
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None, Depends(optional_bearer_scheme)
+    ],
+    service: Annotated[AuthService, Depends(get_user_service)],
+) -> User | None:
+    if credentials is None:
+        return None
+
+    return await get_current_user(credentials, service)

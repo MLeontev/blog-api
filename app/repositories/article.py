@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Article, ArticleStatus
@@ -80,6 +80,17 @@ class ArticleRepository:
         return await self._get_page(
             filters, Article.created_at.desc(), limit, offset
         )
+
+    async def get_by_id(
+        self, article_id: int, viewer_id: int | None
+    ) -> Article | None:
+        visible = Article.status == ArticleStatus.PUBLISHED
+
+        if viewer_id is not None:
+            visible = or_(visible, Article.author_id == viewer_id)
+
+        statement = select(Article).where(Article.id == article_id, visible)
+        return await self.session.scalar(statement)
 
     async def _get_page(
         self,

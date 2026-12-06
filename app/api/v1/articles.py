@@ -3,7 +3,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app.api.dependencies import get_article_service, get_current_user
+from app.api.dependencies import (
+    get_article_service,
+    get_current_user,
+    get_optional_current_user,
+)
 from app.models import ArticleStatus, User
 from app.schemas.article import ArticleCreate, ArticlePage, ArticleRead
 from app.services.article import (
@@ -95,3 +99,21 @@ async def get_mine(
         total_items=total_items,
         total_pages=ceil(total_items / page_size),
     )
+
+
+@router.get("/{article_id}", openapi_extra={"security": [{}]})
+async def get_article(
+    article_id: int,
+    user: Annotated[User | None, Depends(get_optional_current_user)],
+    service: Annotated[ArticleService, Depends(get_article_service)],
+) -> ArticleRead:
+    viewer_id = user.id if user is not None else None
+    try:
+        article = await service.get_by_id(article_id, viewer_id)
+    except ArticleNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Статья не найдена",
+        )
+
+    return ArticleRead.model_validate(article)
