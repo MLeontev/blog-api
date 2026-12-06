@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Article, ArticleStatus
@@ -57,19 +57,47 @@ class ArticleRepository:
         if category_id is not None:
             filters.append(Article.category_id == category_id)
 
+        return await self._get_page(
+            filters, Article.published_at.desc().nulls_last(), limit, offset
+        )
+
+    async def get_mine(
+        self,
+        author_id: int,
+        article_status: ArticleStatus | None,
+        category_id: int | None,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[Article], int]:
+        filters = [Article.author_id == author_id]
+
+        if article_status is not None:
+            filters.append(Article.status == article_status)
+
+        if category_id is not None:
+            filters.append(Article.category_id == category_id)
+
+        return await self._get_page(
+            filters, Article.created_at.desc(), limit, offset
+        )
+
+    async def _get_page(
+        self,
+        filters: list[ColumnElement[bool]],
+        sort_by: ColumnElement[datetime] | ColumnElement[datetime | None],
+        limit: int,
+        offset: int,
+    ) -> tuple[list[Article], int]:
         count_statement = (
             select(func.count()).select_from(Article).where(*filters)
         )
         total_items = await self.session.scalar(count_statement) or 0
         if offset >= total_items:
             return [], total_items
-
         statement = (
             select(Article)
             .where(*filters)
-            .order_by(
-                Article.published_at.desc().nulls_last(), Article.id.desc()
-            )
+            .order_by(sort_by, Article.id.desc())
             .offset(offset)
             .limit(limit)
         )

@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.api.dependencies import get_article_service, get_current_user
-from app.models import User
+from app.models import ArticleStatus, User
 from app.schemas.article import ArticleCreate, ArticlePage, ArticleRead
 from app.services.article import (
     ArticleNotFoundError,
@@ -57,6 +57,33 @@ async def get_published(
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> ArticlePage:
     articles, total_items = await service.get_published(
+        category_id=category_id,
+        limit=page_size,
+        offset=(page - 1) * page_size,
+    )
+    return ArticlePage(
+        items=[ArticleRead.model_validate(article) for article in articles],
+        page=page,
+        page_size=page_size,
+        total_items=total_items,
+        total_pages=ceil(total_items / page_size),
+    )
+
+
+@router.get("/mine")
+async def get_mine(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ArticleService, Depends(get_article_service)],
+    category_id: Annotated[int | None, Query(gt=0)] = None,
+    article_status: Annotated[
+        ArticleStatus | None, Query(alias="status")
+    ] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> ArticlePage:
+    articles, total_items = await service.get_mine(
+        author_id=user.id,
+        article_status=article_status,
         category_id=category_id,
         limit=page_size,
         offset=(page - 1) * page_size,

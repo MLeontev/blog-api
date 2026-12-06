@@ -1,4 +1,4 @@
-from app.models import Article
+from app.models import Article, ArticleStatus
 from app.repositories.article import ArticleRepository
 from app.repositories.category import CategoryRepository
 from app.schemas.article import ArticleCreate
@@ -47,4 +47,16 @@ class ArticleService:
     ) -> tuple[list[Article], int]:
         return await self.article_repository.get_published(
             category_id, limit, offset
+        )
+
+    async def get_mine(
+        self,
+        author_id: int,
+        article_status: ArticleStatus | None,
+        category_id: int | None,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[Article], int]:
+        return await self.article_repository.get_mine(
+            author_id, article_status, category_id, limit, offset
         )
