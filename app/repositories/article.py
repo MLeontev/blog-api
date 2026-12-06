@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Article, ArticleStatus
@@ -91,6 +91,20 @@ class ArticleRepository:
 
         statement = select(Article).where(Article.id == article_id, visible)
         return await self.session.scalar(statement)
+
+    async def delete(self, article_id: int, author_id: int) -> bool:
+        statement = (
+            delete(Article)
+            .where(Article.id == article_id, Article.author_id == author_id)
+            .returning(Article.id)
+        )
+
+        deleted_id = await self.session.scalar(statement)
+        if deleted_id is None:
+            return False
+
+        await self.session.commit()
+        return True
 
     async def _get_page(
         self,

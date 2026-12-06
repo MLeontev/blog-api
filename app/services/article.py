@@ -72,3 +72,8 @@ class ArticleService:
             raise ArticleNotFoundError()
 
         return article
+
+    async def delete(self, article_id: int, author_id: int) -> None:
+        deleted = await self.article_repository.delete(article_id, author_id)
+        if not deleted:
+            raise ArticleNotFoundError()

@@ -1,7 +1,7 @@
 from math import ceil
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from app.api.dependencies import (
     get_article_service,
@@ -117,3 +117,20 @@ async def get_article(
         )
 
     return ArticleRead.model_validate(article)
+
+
+@router.delete("/{article_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_article(
+    article_id: int,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ArticleService, Depends(get_article_service)],
+) -> Response:
+    try:
+        await service.delete(article_id, user.id)
+    except ArticleNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Статья не найдена",
+        )
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
