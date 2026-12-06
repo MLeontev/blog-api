@@ -22,3 +22,11 @@ class ArticleRead(BaseModel):
     status: ArticleStatus
     created_at: datetime
     published_at: datetime | None
+
+
+class ArticlePage(BaseModel):
+    items: list[ArticleRead]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int

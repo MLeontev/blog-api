@@ -41,3 +41,10 @@ class ArticleService:
             raise ArticleNotFoundError()
 
         return article
+
+    async def get_published(
+        self, category_id: int | None, limit: int, offset: int
+    ) -> tuple[list[Article], int]:
+        return await self.article_repository.get_published(
+            category_id, limit, offset
+        )

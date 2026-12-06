@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Article, ArticleStatus
@@ -48,3 +48,31 @@ class ArticleRepository:
 
         await self.session.commit()
         return article
+
+    async def get_published(
+        self, category_id: int | None, limit: int, offset: int
+    ) -> tuple[list[Article], int]:
+        filters = [Article.status == ArticleStatus.PUBLISHED]
+
+        if category_id is not None:
+            filters.append(Article.category_id == category_id)
+
+        count_statement = (
+            select(func.count()).select_from(Article).where(*filters)
+        )
+        total_items = await self.session.scalar(count_statement) or 0
+        if offset >= total_items:
+            return [], total_items
+
+        statement = (
+            select(Article)
+            .where(*filters)
+            .order_by(
+                Article.published_at.desc().nulls_last(), Article.id.desc()
+            )
+            .offset(offset)
+            .limit(limit)
+        )
+
+        result = await self.session.scalars(statement)
+        return list(result.all()), total_items
