@@ -9,7 +9,12 @@ from app.api.dependencies import (
     get_optional_current_user,
 )
 from app.models import ArticleStatus, User
-from app.schemas.article import ArticleCreate, ArticlePage, ArticleRead
+from app.schemas.article import (
+    ArticleCreate,
+    ArticlePage,
+    ArticleRead,
+    ArticleUpdate,
+)
 from app.services.article import (
     ArticleNotFoundError,
     ArticleService,
@@ -134,3 +139,26 @@ async def delete_article(
         )
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.patch("/{article_id}")
+async def update_article(
+    article_id: int,
+    data: ArticleUpdate,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ArticleService, Depends(get_article_service)],
+) -> ArticleRead:
+    try:
+        article = await service.update(article_id, user.id, data)
+    except ArticleNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Статья не найдена",
+        )
+    except CategoryNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Категория не найдена",
+        )
+
+    return ArticleRead.model_validate(article)

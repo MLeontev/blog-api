@@ -1,7 +1,7 @@
 from app.models import Article, ArticleStatus
 from app.repositories.article import ArticleRepository
 from app.repositories.category import CategoryRepository
-from app.schemas.article import ArticleCreate
+from app.schemas.article import ArticleCreate, ArticleUpdate
 
 
 class CategoryNotFoundError(Exception):
@@ -77,3 +77,21 @@ class ArticleService:
         deleted = await self.article_repository.delete(article_id, author_id)
         if not deleted:
             raise ArticleNotFoundError()
+
+    async def update(
+        self, article_id: int, author_id: int, data: ArticleUpdate
+    ):
+        if data.category_id is not None:
+            category = await self.category_repository.get_by_id(
+                data.category_id
+            )
+            if category is None:
+                raise CategoryNotFoundError()
+
+        article = await self.article_repository.update(
+            article_id, author_id, data.model_dump(exclude_unset=True)
+        )
+        if article is None:
+            raise ArticleNotFoundError()
+
+        return article

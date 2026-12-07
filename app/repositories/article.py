@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import ColumnElement, delete, func, or_, select
+from sqlalchemy import ColumnElement, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Article, ArticleStatus
@@ -129,3 +129,20 @@ class ArticleRepository:
 
         result = await self.session.scalars(statement)
         return list(result.all()), total_items
+
+    async def update(
+        self, article_id: int, author_id: int, changes: dict[str, str | int]
+    ) -> Article | None:
+        statement = (
+            update(Article)
+            .where(Article.id == article_id, Article.author_id == author_id)
+            .values(changes)
+            .returning(Article)
+        )
+
+        article = await self.session.scalar(statement)
+        if article is None:
+            return None
+
+        await self.session.commit()
+        return article
