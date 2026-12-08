@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class CommentCreate(BaseModel):
+class CommentWrite(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     content: str = Field(min_length=1)

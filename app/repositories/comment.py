@@ -1,4 +1,4 @@
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Article, ArticleStatus, Comment
@@ -80,3 +80,20 @@ class CommentRepository:
 
         await self.session.commit()
         return True
+
+    async def update(
+        self, comment_id: int, author_id: int, content: str
+    ) -> Comment | None:
+        statement = (
+            update(Comment)
+            .where(Comment.id == comment_id, Comment.author_id == author_id)
+            .values(content=content)
+            .returning(Comment)
+        )
+
+        comment = await self.session.scalar(statement)
+        if comment is None:
+            return None
+
+        await self.session.commit()
+        return comment
