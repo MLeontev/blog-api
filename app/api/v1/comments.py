@@ -1,0 +1,62 @@
+from math import ceil
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from app.api.dependencies import get_comment_service, get_current_user
+from app.models import User
+from app.schemas.comment import CommentCreate, CommentPage, CommentRead
+from app.services.article import ArticleNotFoundError
+from app.services.comment import CommentService
+
+router = APIRouter(tags=["Comments"])
+
+
+@router.post(
+    "/articles/{article_id}/comments", status_code=status.HTTP_201_CREATED
+)
+async def create_comment(
+    article_id: int,
+    data: CommentCreate,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CommentService, Depends(get_comment_service)],
+) -> CommentRead:
+    try:
+        comment = await service.create(article_id, user.id, data)
+    except ArticleNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Статья не найдена",
+        )
+
+    return CommentRead.model_validate(comment)
+
+
+@router.get("/articles/{article_id}/comments")
+async def get_article_comments(
+    article_id: int,
+    service: Annotated[CommentService, Depends(get_comment_service)],
+    author_id: Annotated[int | None, Query(gt=0)] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> CommentPage:
+    try:
+        comments, total_items = await service.get_by_article(
+            article_id=article_id,
+            author_id=author_id,
+            limit=page_size,
+            offset=(page - 1) * page_size,
+        )
+    except ArticleNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Статья не найдена",
+        )
+
+    return CommentPage(
+        items=[CommentRead.model_validate(comment) for comment in comments],
+        page=page,
+        page_size=page_size,
+        total_items=total_items,
+        total_pages=ceil(total_items / page_size),
+    )
