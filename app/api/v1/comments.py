@@ -1,13 +1,13 @@
 from math import ceil
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from app.api.dependencies import get_comment_service, get_current_user
 from app.models import User
 from app.schemas.comment import CommentCreate, CommentPage, CommentRead
 from app.services.article import ArticleNotFoundError
-from app.services.comment import CommentService
+from app.services.comment import CommentNotFoundError, CommentService
 
 router = APIRouter(tags=["Comments"])
 
@@ -60,3 +60,22 @@ async def get_article_comments(
         total_items=total_items,
         total_pages=ceil(total_items / page_size),
     )
+
+
+@router.delete(
+    "/comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT
+)
+async def delete_comment(
+    comment_id: int,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CommentService, Depends(get_comment_service)],
+) -> Response:
+    try:
+        await service.delete(comment_id, user.id)
+    except CommentNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Комментарий не найден",
+        )
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -5,6 +5,10 @@ from app.schemas.comment import CommentCreate
 from app.services.article import ArticleNotFoundError
 
 
+class CommentNotFoundError(Exception):
+    pass
+
+
 class CommentService:
     def __init__(
         self,
@@ -43,3 +47,8 @@ class CommentService:
             limit,
             offset,
         )
+
+    async def delete(self, comment_id: int, author_id: int) -> None:
+        deleted = await self.repository.delete(comment_id, author_id)
+        if not deleted:
+            raise CommentNotFoundError()

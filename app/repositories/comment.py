@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Article, ArticleStatus, Comment
@@ -63,3 +63,20 @@ class CommentRepository:
 
         result = await self.session.scalars(statement)
         return list(result.all()), total_items
+
+    async def delete(self, comment_id: int, author_id: int) -> bool:
+        statement = (
+            delete(Comment)
+            .where(
+                Comment.id == comment_id,
+                Comment.author_id == author_id,
+            )
+            .returning(Comment.id)
+        )
+
+        deleted_id = await self.session.scalar(statement)
+        if deleted_id is None:
+            return False
+
+        await self.session.commit()
+        return True
