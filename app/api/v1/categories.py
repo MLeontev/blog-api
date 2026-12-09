@@ -9,7 +9,7 @@ from app.services.category import CategoryService
 router = APIRouter(prefix="/categories", tags=["Categories"])
 
 
-@router.get("")
+@router.get("", summary="Получить категории")
 async def list_categories(
     service: Annotated[CategoryService, Depends(get_category_service)],
 ) -> list[CategoryRead]:

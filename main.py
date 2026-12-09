@@ -18,7 +18,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Blog API", lifespan=lifespan)
 
-app.include_router(categories_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(categories_router, prefix="/api/v1")
 app.include_router(articles_router, prefix="/api/v1")
 app.include_router(comments_router, prefix="/api/v1")

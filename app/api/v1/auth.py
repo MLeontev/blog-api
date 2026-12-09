@@ -24,7 +24,11 @@ from app.services.auth import (
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
-@router.post("/register", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    status_code=status.HTTP_201_CREATED,
+    summary="Зарегистрировать пользователя",
+)
 async def register(
     data: UserCreate,
     service: Annotated[AuthService, Depends(get_user_service)],
@@ -40,7 +44,7 @@ async def register(
     return UserRead.model_validate(user)
 
 
-@router.post("/login")
+@router.post("/login", summary="Войти в аккаунт")
 async def login(
     data: LoginRequest,
     service: Annotated[AuthService, Depends(get_user_service)],
@@ -54,7 +58,7 @@ async def login(
         )
 
 
-@router.post("/refresh")
+@router.post("/refresh", summary="Обновить токены")
 async def refresh(
     data: RefreshRequest,
     service: Annotated[AuthService, Depends(get_user_service)],
@@ -68,7 +72,11 @@ async def refresh(
         )
 
 
-@router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/change-password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Сменить пароль",
+)
 async def change_password(
     data: ChangePasswordRequest,
     user: Annotated[User, Depends(get_current_user)],

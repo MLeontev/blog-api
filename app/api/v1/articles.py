@@ -24,41 +24,7 @@ from app.services.article import (
 router = APIRouter(prefix="/articles", tags=["Articles"])
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
-async def create_article(
-    data: ArticleCreate,
-    user: Annotated[User, Depends(get_current_user)],
-    service: Annotated[ArticleService, Depends(get_article_service)],
-) -> ArticleRead:
-    try:
-        article = await service.create_draft(data, author_id=user.id)
-    except CategoryNotFoundError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Категория не найдена",
-        )
-
-    return ArticleRead.model_validate(article)
-
-
-@router.post("/{article_id}/publish")
-async def publish_article(
-    article_id: int,
-    user: Annotated[User, Depends(get_current_user)],
-    service: Annotated[ArticleService, Depends(get_article_service)],
-) -> ArticleRead:
-    try:
-        article = await service.publish(article_id, user.id)
-    except ArticleNotFoundError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Статья не найдена",
-        )
-
-    return ArticleRead.model_validate(article)
-
-
-@router.get("")
+@router.get("", summary="Получить опубликованные статьи")
 async def get_published(
     service: Annotated[ArticleService, Depends(get_article_service)],
     category_id: Annotated[int | None, Query(gt=0)] = None,
@@ -79,7 +45,28 @@ async def get_published(
     )
 
 
-@router.get("/mine")
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    summary="Создать черновик статьи",
+)
+async def create_article(
+    data: ArticleCreate,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ArticleService, Depends(get_article_service)],
+) -> ArticleRead:
+    try:
+        article = await service.create_draft(data, author_id=user.id)
+    except CategoryNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Категория не найдена",
+        )
+
+    return ArticleRead.model_validate(article)
+
+
+@router.get("/mine", summary="Получить свои статьи")
 async def get_mine(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[ArticleService, Depends(get_article_service)],
@@ -106,7 +93,11 @@ async def get_mine(
     )
 
 
-@router.get("/{article_id}", openapi_extra={"security": [{}]})
+@router.get(
+    "/{article_id}",
+    summary="Получить статью по Id",
+    openapi_extra={"security": [{}]},
+)
 async def get_article(
     article_id: int,
     user: Annotated[User | None, Depends(get_optional_current_user)],
@@ -124,24 +115,7 @@ async def get_article(
     return ArticleRead.model_validate(article)
 
 
-@router.delete("/{article_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_article(
-    article_id: int,
-    user: Annotated[User, Depends(get_current_user)],
-    service: Annotated[ArticleService, Depends(get_article_service)],
-) -> Response:
-    try:
-        await service.delete(article_id, user.id)
-    except ArticleNotFoundError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Статья не найдена",
-        )
-
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-@router.patch("/{article_id}")
+@router.patch("/{article_id}", summary="Изменить статью")
 async def update_article(
     article_id: int,
     data: ArticleUpdate,
@@ -162,3 +136,41 @@ async def update_article(
         )
 
     return ArticleRead.model_validate(article)
+
+
+@router.post("/{article_id}/publish", summary="Опубликовать статью")
+async def publish_article(
+    article_id: int,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ArticleService, Depends(get_article_service)],
+) -> ArticleRead:
+    try:
+        article = await service.publish(article_id, user.id)
+    except ArticleNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Статья не найдена",
+        )
+
+    return ArticleRead.model_validate(article)
+
+
+@router.delete(
+    "/{article_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Удалить статью",
+)
+async def delete_article(
+    article_id: int,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ArticleService, Depends(get_article_service)],
+) -> Response:
+    try:
+        await service.delete(article_id, user.id)
+    except ArticleNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Статья не найдена",
+        )
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

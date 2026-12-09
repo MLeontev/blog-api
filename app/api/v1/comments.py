@@ -12,27 +12,10 @@ from app.services.comment import CommentNotFoundError, CommentService
 router = APIRouter(tags=["Comments"])
 
 
-@router.post(
-    "/articles/{article_id}/comments", status_code=status.HTTP_201_CREATED
+@router.get(
+    "/articles/{article_id}/comments",
+    summary="Получить комментарии к статье",
 )
-async def create_comment(
-    article_id: int,
-    data: CommentWrite,
-    user: Annotated[User, Depends(get_current_user)],
-    service: Annotated[CommentService, Depends(get_comment_service)],
-) -> CommentRead:
-    try:
-        comment = await service.create(article_id, user.id, data)
-    except ArticleNotFoundError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Статья не найдена",
-        )
-
-    return CommentRead.model_validate(comment)
-
-
-@router.get("/articles/{article_id}/comments")
 async def get_article_comments(
     article_id: int,
     service: Annotated[CommentService, Depends(get_comment_service)],
@@ -62,26 +45,29 @@ async def get_article_comments(
     )
 
 
-@router.delete(
-    "/comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT
+@router.post(
+    "/articles/{article_id}/comments",
+    status_code=status.HTTP_201_CREATED,
+    summary="Добавить комментарий к статье",
 )
-async def delete_comment(
-    comment_id: int,
+async def create_comment(
+    article_id: int,
+    data: CommentWrite,
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[CommentService, Depends(get_comment_service)],
-) -> Response:
+) -> CommentRead:
     try:
-        await service.delete(comment_id, user.id)
-    except CommentNotFoundError:
+        comment = await service.create(article_id, user.id, data)
+    except ArticleNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Комментарий не найден",
+            detail="Статья не найдена",
         )
 
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return CommentRead.model_validate(comment)
 
 
-@router.patch("/comments/{comment_id}")
+@router.patch("/comments/{comment_id}", summary="Изменить текст комментария")
 async def update_comment(
     comment_id: int,
     data: CommentWrite,
@@ -97,3 +83,24 @@ async def update_comment(
         )
 
     return CommentRead.model_validate(comment)
+
+
+@router.delete(
+    "/comments/{comment_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Удалить комментарий",
+)
+async def delete_comment(
+    comment_id: int,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CommentService, Depends(get_comment_service)],
+) -> Response:
+    try:
+        await service.delete(comment_id, user.id)
+    except CommentNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Комментарий не найден",
+        )
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
