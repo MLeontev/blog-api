@@ -2,7 +2,7 @@ import os
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import URL, create_engine, pool
+from sqlalchemy import URL, create_engine, make_url, pool
 
 from app.models import Base
 
@@ -21,13 +21,18 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 target_metadata = Base.metadata
 
-database_url = URL.create(
-    drivername="postgresql+psycopg",
-    username="blog",
-    password=os.environ["POSTGRES_PASSWORD"],
-    host="127.0.0.1",
-    port=5433,
-    database="blog",
+configured_url = os.getenv("DATABASE_URL")
+database_url = (
+    make_url(configured_url)
+    if configured_url
+    else URL.create(
+        drivername="postgresql+psycopg",
+        username="blog",
+        password=os.environ["POSTGRES_PASSWORD"],
+        host="127.0.0.1",
+        port=5433,
+        database="blog",
+    )
 )
 
 # other values from the config, defined by the needs of env.py,

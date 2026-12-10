@@ -1,15 +1,20 @@
 import os
 
-from sqlalchemy import URL
+from sqlalchemy import URL, make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-database_url = URL.create(
-    drivername="postgresql+psycopg",
-    username="blog",
-    password=os.environ["POSTGRES_PASSWORD"],
-    host="127.0.0.1",
-    port=5433,
-    database="blog",
+configured_url = os.getenv("DATABASE_URL")
+database_url = (
+    make_url(configured_url)
+    if configured_url
+    else URL.create(
+        drivername="postgresql+psycopg",
+        username="blog",
+        password=os.environ["POSTGRES_PASSWORD"],
+        host="127.0.0.1",
+        port=5433,
+        database="blog",
+    )
 )
 
 engine = create_async_engine(database_url)
