@@ -2,6 +2,8 @@ from collections.abc import Callable
 
 from fastapi.testclient import TestClient
 
+from tests.helpers import create_article
+
 
 def test_article_crud_and_publish(
     client: TestClient,
@@ -77,13 +79,13 @@ def test_article_lists_and_pagination(
     assert before.status_code == 200
     expected_total = before.json()["total_items"] + 2
 
-    first_published_id = _create_article(client, author, category_id, True)
-    _create_article(client, author, category_id, True)
-    _create_article(client, author, other_category_id, True)
+    first_published_id = create_article(client, author, category_id, True)
+    create_article(client, author, category_id, True)
+    create_article(client, author, other_category_id, True)
 
-    draft_id = _create_article(client, author, category_id)
-    _create_article(client, author, other_category_id)
-    _create_article(client, other_user, category_id)
+    draft_id = create_article(client, author, category_id)
+    create_article(client, author, other_category_id)
+    create_article(client, other_user, category_id)
 
     public = client.get(url, params={**params, "page": 2})
     assert public.status_code == 200
@@ -102,30 +104,3 @@ def test_article_lists_and_pagination(
     my_page = mine.json()
     assert [item["id"] for item in my_page["items"]] == [draft_id]
     assert my_page["total_items"] == 1
-
-
-def _create_article(
-    client: TestClient,
-    headers: dict[str, str],
-    category_id: int,
-    publish: bool = False,
-) -> int:
-    created = client.post(
-        "/api/v1/articles",
-        headers=headers,
-        json={
-            "title": "Тестовая статья",
-            "content": "Текст тестовой статьи",
-            "category_id": category_id,
-        },
-    )
-    assert created.status_code == 201
-    article_id = created.json()["id"]
-
-    if publish:
-        published = client.post(
-            f"/api/v1/articles/{article_id}/publish", headers=headers
-        )
-        assert published.status_code == 200
-
-    return article_id

@@ -1,11 +1,12 @@
 from collections.abc import Callable, Iterator
+from secrets import token_hex
 from uuid import uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from testcontainers.postgres import PostgresContainer
+from testcontainers.community.postgres import PostgresContainer
 
 
 @pytest.fixture(scope="session")
@@ -17,7 +18,7 @@ def client() -> Iterator[TestClient]:
         pytest.MonkeyPatch.context() as env,
     ):
         env.setenv("DATABASE_URL", postgres.get_connection_url())
-        env.setenv("JWT_SECRET", "blog-api-test-secret")
+        env.setenv("JWT_SECRET", token_hex(32))
 
         command.upgrade(Config("alembic.ini"), "head")
 
