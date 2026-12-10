@@ -1,4 +1,5 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from uuid import uuid4
 
 import pytest
 from alembic import command
@@ -24,3 +25,30 @@ def client() -> Iterator[TestClient]:
 
         with TestClient(app) as test_client:
             yield test_client
+
+
+@pytest.fixture
+def make_auth_headers(
+    client: TestClient,
+) -> Callable[[], dict[str, str]]:
+    def register_and_login() -> dict[str, str]:
+        credentials = {
+            "login": f"login_{uuid4().hex}",
+            "password": "test-password",
+        }
+        registered = client.post(
+            "/api/v1/auth/register",
+            json={
+                **credentials,
+                "first_name": "Имя",
+                "last_name": "Фамилия",
+            },
+        )
+        assert registered.status_code == 201
+
+        logged_in = client.post("/api/v1/auth/login", json=credentials)
+        assert logged_in.status_code == 200
+        access_token = logged_in.json()["access_token"]
+        return {"Authorization": f"Bearer {access_token}"}
+
+    return register_and_login
