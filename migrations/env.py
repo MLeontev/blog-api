@@ -29,8 +29,8 @@ database_url = (
         drivername="postgresql+psycopg",
         username="blog",
         password=os.environ["POSTGRES_PASSWORD"],
-        host="127.0.0.1",
-        port=5433,
+        host=os.getenv("POSTGRES_HOST", "127.0.0.1"),
+        port=int(os.getenv("POSTGRES_PORT", "5433")),
         database="blog",
     )
 )
