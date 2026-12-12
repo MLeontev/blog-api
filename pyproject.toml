@@ -27,3 +27,6 @@ line-length = 79
 
 [tool.ruff.lint]
 extend-select = ["E501", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
