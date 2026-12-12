@@ -20,6 +20,8 @@ class UserRepository:
                 last_name=last_name,
                 password_hash=password_hash,
             )
+            # При занятом логине БД пропустит вставку
+            # scalar() при этом вернет None
             .on_conflict_do_nothing(index_elements=[User.login])
             .returning(User)
         )
@@ -32,6 +34,9 @@ class UserRepository:
         return user
 
     async def get_by_login_for_update(self, login: str) -> User | None:
+        # Вход и смена пароля блокируют одну строку пользователя
+        # Смена пароля отзовет refresh-токен,
+        # если запрос на логин уже сохранил его
         statement = select(User).where(User.login == login).with_for_update()
         return await self.session.scalar(statement)
 
@@ -44,6 +49,8 @@ class UserRepository:
         old_password_hash: str,
         new_password_hash: str,
     ) -> bool:
+        # Обновляем пароль, если в базе все еще тот хеш,
+        # по которому проверяли старый пароль из запроса
         statement = (
             update(User)
             .where(User.id == user_id, User.password_hash == old_password_hash)

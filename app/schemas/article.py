@@ -53,6 +53,8 @@ class ArticleUpdate(BaseModel):
 
     @model_validator(mode="after")
     def validate_changes(self) -> Self:
+        # Для PATCH-запроса различаем пропущенное поле
+        # и явно переданное null-значение
         if not self.model_fields_set:
             raise ValueError("Укажите хотя бы одно поле для обновления")
         if any(

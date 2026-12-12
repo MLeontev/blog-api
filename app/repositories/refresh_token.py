@@ -28,6 +28,8 @@ class RefreshTokenRepository:
         new_token_hash: str,
         new_expires_at: datetime,
     ) -> int | None:
+        # Атомарно проверяем и обновляем хеш refresh-токена,
+        # чтобы его можно было обменять только один раз
         statement = (
             update(RefreshToken)
             .where(

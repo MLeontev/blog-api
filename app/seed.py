@@ -17,6 +17,7 @@ async def seed_categories() -> None:
         statement = (
             insert(Category)
             .values([{"name": name} for name in INITIAL_CATEGORIES])
+            # При повторном запуске пропускаем категории, которые уже созданы
             .on_conflict_do_nothing()
         )
         await session.execute(statement)

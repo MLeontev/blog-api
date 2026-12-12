@@ -17,6 +17,8 @@ class CommentRepository:
                 Article.id == article_id,
                 Article.status == ArticleStatus.PUBLISHED,
             )
+            # Блокируем статью,
+            # чтобы ее не удалили до вставки комментария
             .with_for_update(read=True)
         )
 

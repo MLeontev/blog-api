@@ -34,6 +34,8 @@ class ArticleRepository:
         statement = (
             select(Article)
             .where(Article.id == article_id, Article.author_id == author_id)
+            # Блокируем статью, чтобы при одновременной публикации
+            # только первый запрос сохранил дату
             .with_for_update()
         )
         article: Article | None = await self.session.scalar(statement)
