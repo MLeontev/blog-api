@@ -9,7 +9,7 @@ def test_publish_article() -> None:
         "password": "test-password",
     }
 
-    with httpx.Client(base_url="http://127.0.0.1:8080") as client:
+    with httpx.Client(base_url="http://127.0.0.1:18080") as client:
         # Регистрация пользователя
         registered = client.post(
             "/api/v1/auth/register",

@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-blog-local-password}
       JWT_SECRET: ${JWT_SECRET:-blog-api-local-jwt-key-min-32-bytes}
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:18080:8080"
     depends_on:
       db:
         condition: service_healthy
@@ -19,7 +19,7 @@ services:
       POSTGRES_USER: blog
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-blog-local-password}
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:15432:5432"
     volumes:
       - blog-data:/var/lib/postgresql
     healthcheck:
