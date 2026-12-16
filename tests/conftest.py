@@ -1,3 +1,4 @@
+from asyncio import SelectorEventLoop
 from collections.abc import Callable, Iterator
 from secrets import token_hex
 from uuid import uuid4
@@ -24,7 +25,10 @@ def client() -> Iterator[TestClient]:
 
         from main import app
 
-        with TestClient(app) as test_client:
+        # Для запуска на Windows
+        with TestClient(
+            app, backend_options={"loop_factory": SelectorEventLoop}
+        ) as test_client:
             yield test_client
 
 
